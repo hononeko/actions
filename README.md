@@ -102,13 +102,17 @@ Only the header's `!` and a footer line starting `BREAKING CHANGE:` (or `BREAKIN
 ## 💥 Breaking changes   type!: or a BREAKING CHANGE: footer
 ## 🚀 Features           feat
 ## 🐛 Bug fixes          fix
+## ⚡ Performance        perf
 ## 👷 CI                 ci
-## 📦 Others             everything else, docs: and test: included
+## ⬆️ Dependencies       chore(deps), build(deps)
+## 📦 Other changes      everything else, docs: and test: included
 ```
 
-- **Entries:** each entry is `type(scope): subject #PR`, oldest first, and empty sections are left out. The notes end with a **Full Changelog** compare link.
+- **Formatting:** defaults to `format: friendly`, which strips redundant `type:` prefixes, bolds scopes, smart-capitalizes descriptions (preserving camelCase brands, version tokens, and inline code), and links PRs as `(#PR)`. Pass `format: raw` for literal Conventional Commit subjects.
+- **Commit trailers:** `BREAKING CHANGE:`, `Upgrade:`, and `Release-Note:` lines in a commit body are rendered as indented callouts beneath that commit's bullet.
 - **Finding the PR:** the PR number comes from the `(#N)` a squash merge adds to the subject. For a rebase merge, the action looks the PR up on GitHub using `token`, which defaults to the workflow's token. A commit pushed without a PR links the commit itself.
 - **Excluding commits:** pass `exclude` with newline- or comma-separated `type` or `type(scope)` entries (such as `test`, `ci`, `docs(context)`, `chore(deps)`) to omit housekeeping commits from the notes. Breaking changes are never excluded, and every commit stays linked in **Full Changelog**.
+- **Customization:** pass `strip-pattern` (POSIX ERE) to remove internal tracker keys like `(MRU-12)`, `scope-labels` (`scope: Display Label`) to humanize git scopes, `sort-by-scope: "true"` to cluster related scopes alphabetically, and `collapse-sections` (`features`, `fixes`, `perf`, `ci`, `deps`, `others`) to wrap secondary sections in `<details>` blocks.
 
 ## Smoke test
 
