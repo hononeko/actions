@@ -1,8 +1,9 @@
 name: Release notes
 description: >-
   Markdown release notes for the commits since the last release, grouped by Conventional Commit type: 💥 Breaking
-  changes, 🚀 Features, 🐛 Bug fixes, 👷 CI and 📦 Others. Each entry links its pull request. Needs a full-history
-  checkout (`fetch-depth: 0`).
+  changes, 🚀 Features, 🐛 Bug fixes, ⚡ Performance, 👷 CI, ⬆️ Dependencies and 📦 Other changes. Renders
+  BREAKING CHANGE, Upgrade, and Release-Note commit trailers and links each entry to its pull request. Needs a
+  full-history checkout (`fetch-depth: 0`).
 
 inputs:
   previous-tag:
@@ -28,6 +29,36 @@ inputs:
       Newline- or comma-separated Conventional Commit types or type(scope) patterns to omit from the notes, e.g.
       `test`, `ci`, `docs(context)`, `chore(deps)`. Breaking changes are never excluded, and excluded commits
       remain in the Full Changelog link.
+    required: false
+    default: ""
+  format:
+    description: >-
+      Bullet style: "friendly" (default; strips redundant type prefixes, bolds scopes, smart-capitalizes descriptions,
+      and parenthesizes PR/commit refs) or "raw" (literal Conventional Commit subjects)
+    required: false
+    default: friendly
+  strip-pattern:
+    description: >-
+      Optional POSIX extended regular expression removed globally from commit descriptions before formatting, e.g.
+      internal ticket IDs like ` \([A-Z]+-[0-9]+(, [A-Z]+-[0-9]+)*\)`
+    required: false
+    default: ""
+  scope-labels:
+    description: >-
+      Optional newline-separated `scope: Display Label` mappings applied in friendly format (blank lines and `#`
+      comments ignored)
+    required: false
+    default: ""
+  sort-by-scope:
+    description: >-
+      "true" to sort entries within each section alphabetically by displayed scope (preserving chronological order
+      within each scope, with unscoped entries last); "false" keeps chronological order
+    required: false
+    default: "false"
+  collapse-sections:
+    description: >-
+      Optional newline- or comma-separated section keys to wrap in a collapsible `<details>` block: features, fixes,
+      perf, ci, deps, others (breaking changes cannot be collapsed)
     required: false
     default: ""
   path:
@@ -62,6 +93,11 @@ runs:
         TAG: ${{ inputs.tag }}
         CHANGE_PATH: ${{ inputs.change-path }}
         RELEASE_NOTES_EXCLUDE: ${{ inputs.exclude }}
+        RELEASE_NOTES_FORMAT: ${{ inputs.format }}
+        RELEASE_NOTES_STRIP_PATTERN: ${{ inputs.strip-pattern }}
+        RELEASE_NOTES_SCOPE_LABELS: ${{ inputs.scope-labels }}
+        RELEASE_NOTES_SORT_BY_SCOPE: ${{ inputs.sort-by-scope }}
+        RELEASE_NOTES_COLLAPSE_SECTIONS: ${{ inputs.collapse-sections }}
         NOTES_PATH: ${{ inputs.path }}
         SUMMARY: ${{ inputs.summary }}
       run: |
