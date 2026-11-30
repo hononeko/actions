@@ -150,3 +150,72 @@ if "$script" no-such-tag HEAD >/dev/null 2>&1; then
   exit 1
 fi
 echo "ok: a bad range fails"
+
+# Excluding housekeeping commits by type or type(scope); breaking changes are never excluded.
+git tag v2.1.0
+commit "feat(web): add keyboard shortcut (#40)"
+commit "fix(deps): handle lockfile error (#41)"
+commit "ci(cd): speed up cache restore (#42)"
+commit "chore(deps): bump foo to v3 (#43)"
+commit "docs(context): refresh pointer index (#44)"
+commit "docs: add migration guide (#45)"
+commit "test: stabilize flaky spec (#46)"
+commit "chore(deps)!: drop runtime v1 (#47)"
+commit "test: rewrite harness (#48)" "BREAKING CHANGE: harness format changed"
+
+RELEASE_NOTES_EXCLUDE="test, ci" check "excludes types and drops empty sections while keeping breaking changes" "$(
+  cat <<EOF
+## 💥 Breaking changes
+
+* chore(deps)!: drop runtime v1 #47
+* test: rewrite harness #48
+
+## 🚀 Features
+
+* feat(web): add keyboard shortcut #40
+
+## 🐛 Bug fixes
+
+* fix(deps): handle lockfile error #41
+
+## 📦 Others
+
+* chore(deps): bump foo to v3 #43
+* docs(context): refresh pointer index #44
+* docs: add migration guide #45
+
+**Full Changelog**: https://github.com/owner/repo/compare/v2.1.0...v3.0.0
+EOF
+)" v2.1.0 HEAD v3.0.0
+
+RELEASE_NOTES_EXCLUDE=$'  docs(context) \n\n  chore(deps)  \n  test\n  ci' \
+  check "excludes multiline type(scope) without matching other types sharing that scope" "$(
+  cat <<EOF
+## 💥 Breaking changes
+
+* chore(deps)!: drop runtime v1 #47
+* test: rewrite harness #48
+
+## 🚀 Features
+
+* feat(web): add keyboard shortcut #40
+
+## 🐛 Bug fixes
+
+* fix(deps): handle lockfile error #41
+
+## 📦 Others
+
+* docs: add migration guide #45
+
+**Full Changelog**: https://github.com/owner/repo/compare/v2.1.0...v3.0.0
+EOF
+)" v2.1.0 HEAD v3.0.0
+
+for bad in "INVALID" "feat()" "(scope)" "feat(a)(b)"; do
+  if RELEASE_NOTES_EXCLUDE="$bad" "$script" v2.1.0 HEAD v3.0.0 >/dev/null 2>&1; then
+    echo "FAIL: invalid exclude pattern '$bad' must fail"
+    exit 1
+  fi
+  echo "ok: invalid exclude pattern '$bad' fails"
+done
