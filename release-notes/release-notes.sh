@@ -18,6 +18,8 @@
 #   change-path   only commits that change something under this path; empty for every commit
 #   GITHUB_REPOSITORY  owner/repo for the PR lookup and links (default: from the origin remote)
 #   GH_TOKEN           enables the PR lookup for subjects without "(#N)"
+#   RELEASE_NOTES_EXCLUDE  newline- or comma-separated Conventional Commit types or type(scope) patterns to omit
+#                          (breaking changes are never excluded)
 set -euo pipefail
 
 prev_tag=${1-}
@@ -41,6 +43,47 @@ pr_of() {
   gh api "repos/$repo/commits/$1/pulls" --jq 'map(select(.merged_at != null))[0].number // empty' 2>/dev/null || true
 }
 
+exclude_types=()
+exclude_type_scopes=()
+re_type_scope='^([a-z]+)\(([^)]+)\)$'
+re_type='^[a-z]+$'
+if [ -n "${RELEASE_NOTES_EXCLUDE-}" ]; then
+  while IFS= read -r raw; do
+    raw=${raw#"${raw%%[![:space:]]*}"}
+    raw=${raw%"${raw##*[![:space:]]}"}
+    [ -n "$raw" ] || continue
+    if [[ $raw =~ $re_type_scope ]]; then
+      exclude_type_scopes+=("${BASH_REMATCH[1]}(${BASH_REMATCH[2]})")
+    elif [[ $raw =~ $re_type ]]; then
+      exclude_types+=("$raw")
+    else
+      echo "::error title=release-notes::Invalid exclude pattern '$raw'; expected 'type' or 'type(scope)'" >&2
+      exit 1
+    fi
+  done < <(printf '%s\n' "$RELEASE_NOTES_EXCLUDE" | tr ',' '\n')
+fi
+
+re_header='^([a-z]+)(\(([^)]*)\))?:'
+is_excluded() {
+  local subj=$1
+  if [[ $subj =~ $re_header ]]; then
+    local ctype=${BASH_REMATCH[1]}
+    local cscope=${BASH_REMATCH[3]-}
+    local pat
+    if [ "${#exclude_types[@]}" -gt 0 ]; then
+      for pat in "${exclude_types[@]}"; do
+        if [ "$ctype" = "$pat" ]; then return 0; fi
+      done
+    fi
+    if [ -n "$cscope" ] && [ "${#exclude_type_scopes[@]}" -gt 0 ]; then
+      for pat in "${exclude_type_scopes[@]}"; do
+        if [ "$ctype($cscope)" = "$pat" ]; then return 0; fi
+      done
+    fi
+  fi
+  return 1
+}
+
 breaking=() features=() fixes=() ci=() others=()
 
 # Listed first, so a bad range fails the script instead of giving empty notes.
@@ -62,6 +105,8 @@ for sha in $commits; do
   bang='^[a-z]+(\([^)]*\))?!(\([^)]*\))?:'
   if [[ $subject =~ $bang || $body =~ $bang ]] || grep -qE '^BREAKING[ -]CHANGE:' <<<"$body"; then
     breaking+=("$entry")
+  elif is_excluded "$subject"; then
+    continue
   elif [[ $subject =~ ^feat(\([^\)]*\))?: ]]; then
     features+=("$entry")
   elif [[ $subject =~ ^fix(\([^\)]*\))?: ]]; then
