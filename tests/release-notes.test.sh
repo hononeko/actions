@@ -350,3 +350,26 @@ for bad_sec in "breaking" "unknown"; do
   fi
   echo "ok: invalid collapse-sections '$bad_sec' fails"
 done
+
+# SHA-256 repository: 64-character commit hashes work end to end.
+sha256_repo="$work/sha256"
+git init -q -b main --object-format=sha256 "$sha256_repo"
+(
+  cd "$sha256_repo"
+  git config user.name test
+  git config user.email test@example.com
+  git config commit.gpgsign false
+  git config tag.gpgsign false
+  commit "feat: initial sha256 commit"
+  sha256_sha=$(git rev-parse HEAD)
+  [ "${#sha256_sha}" -eq 64 ] || { echo "FAIL: expected 64-char sha256 hash"; exit 1; }
+  check "works in a SHA-256 repository" "$(
+    cat <<EOF
+## 🚀 Features
+
+* Initial sha256 commit (${sha256_sha:0:7})
+
+**Full Changelog**: https://github.com/owner/repo/commits/v1.0.0
+EOF
+  )" "" HEAD v1.0.0
+)

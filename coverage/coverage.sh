@@ -32,7 +32,7 @@ title=${COVERAGE_TITLE:-Coverage}
 for m in "$min" "$min_changed"; do
   [ -z "$m" ] || [[ $m =~ ^(100(\.0+)?|[0-9]{1,2}(\.[0-9]+)?)$ ]] || fail "A minimum must be a percentage from 0 to 100, got '$m'"
 done
-[ -z "$base" ] || [[ $base =~ ^[0-9a-f]{40,64}$ ]] || fail "base must be a full commit SHA, got '$base'"
+[ -z "$base" ] || [[ $base =~ ^([0-9a-f]{40}|[0-9a-f]{64})$ ]] || fail "base must be a full commit SHA, got '$base'"
 
 top=$(git rev-parse --show-toplevel 2>/dev/null) || fail "$PWD isn't in a git repository"
 prefix=$(git rev-parse --show-prefix)

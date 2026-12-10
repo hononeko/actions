@@ -144,6 +144,20 @@ git clone -q --depth=1 --branch=feature "file://$repo" "$work/pr-head"
 cp "$work/pr-merge/lcov.info" "$work/pr-head/"
 rejects "a shallow branch head" "$work/pr-head" COVERAGE_FILES=lcov.info COVERAGE_BASE="$base"
 
+# SHA-256 repository: 64-character commit hashes work end to end.
+repo=$work/sha256
+git init -q -b main --object-format=sha256 "$repo"
+git -C "$repo" config user.name test
+git -C "$repo" config user.email test@example.com
+lines 4 >"$repo/app.ts"
+commit "$repo" base
+sha256_base=$(git -C "$repo" rev-parse HEAD)
+edit "$repo/app.ts" 2
+commit "$repo" change
+printf 'SF:app.ts\nDA:1,1\nDA:2,0\nDA:3,1\nDA:4,1\nend_of_record\n' >"$repo/lcov.info"
+run "$repo" COVERAGE_FILES=lcov.info COVERAGE_BASE="$sha256_base"
+check "sha256 repo: changed lines" "$(output changed-coverage) $(output changed-covered)/$(output changed-total)" "0.00 0/1"
+
 rejects "an unknown format" "$repo" COVERAGE_FILES=app.ts COVERAGE_FORMAT=cobertura
 rejects "an undetectable report" "$repo" COVERAGE_FILES=app.ts
 rejects "a missing report" "$repo" COVERAGE_FILES=missing.info
@@ -151,6 +165,7 @@ rejects "no reports" "$repo" COVERAGE_FILES=""
 rejects "a minimum over 100" "$work/lcov/web" COVERAGE_FILES=a.info COVERAGE_MIN=101
 rejects "a minimum that isn't a number" "$work/lcov/web" COVERAGE_FILES=a.info "COVERAGE_MIN_CHANGED=80;x"
 rejects "a short base" "$work/lcov/web" COVERAGE_FILES=a.info COVERAGE_BASE=abc1234
+rejects "a mid-length base" "$work/lcov/web" COVERAGE_FILES=a.info COVERAGE_BASE=0123456789abcdef0123456789abcdef0123456789abcdef01
 rejects "go with another format" "$work/go" COVERAGE_FILES="coverage.out $work/lcov/web/a.info"
 printf 'TN:\nend_of_record\n' >"$work/empty.info"
 rejects "a report with nothing to cover" "$work/lcov" COVERAGE_FILES="$work/empty.info"

@@ -27,7 +27,7 @@ start_timeout=${RC_START_TIMEOUT:-120}
 poll=${RC_POLL:-15}
 [[ $image =~ ^[a-z0-9]+([._/:-][a-z0-9]+)*$ ]] || fail "Expected an image like ghcr.io/owner/app, got '$image'"
 [[ $tag =~ ^[A-Za-z0-9_][A-Za-z0-9._-]{0,127}$ ]] || fail "Expected an image tag, got '$tag'"
-[[ $sha =~ ^[0-9a-f]{40}$ ]] || fail "Expected a full commit SHA, got '$sha'"
+[[ $sha =~ ^([0-9a-f]{40}|[0-9a-f]{64})$ ]] || fail "Expected a full commit SHA, got '$sha'"
 for n in "$timeout" "$start_timeout" "$poll"; do
   [[ $n =~ ^[0-9]+$ ]] || fail "Timeouts and the poll interval must be whole numbers, got '$n'"
 done
