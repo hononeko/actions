@@ -31,6 +31,7 @@ EOF
 chmod +x "$work/bin/docker" "$work/bin/gh"
 export PATH="$work/bin:$PATH" GITHUB_REPOSITORY=owner/app RC_POLL=0
 sha=0123456789abcdef0123456789abcdef01234567
+sha256=0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
 
 # scenario <runs...>: resets the stand-ins; each argument is one gh answer
 scenario() {
@@ -94,10 +95,24 @@ for args in "Bad/Image sha-1" "ghcr.io/owner/app sha;1" "ghcr.io/owner/app -x"; 
     echo "ok   rejects '$args'"
   fi
 done
-if RC_SHA=abc1234 "$script" ghcr.io/owner/app sha-1 >/dev/null 2>&1; then
-  echo "FAIL accepted a short sha"
+scenario "" "7 queued" "7 completed success publish"
+if actual=$(RC_SHA=$sha256 "$script" ghcr.io/owner/app sha-0123456 2>/dev/null) &&
+  [ "$actual" = "$digest" ] &&
+  grep -q -- "--commit $sha256" "$work/gh.log"; then
+  echo "ok   accepts a 64-character SHA-256 commit"
+else
+  echo "FAIL accepts a 64-character SHA-256 commit: got '${actual-}'"
   failures=$((failures + 1))
-else echo "ok   rejects a short sha"; fi
+fi
+
+for bad_sha in abc1234 "0123456789abcdef0123456789abcdef0123456789abcdef01" "${sha256}0"; do
+  if RC_SHA=$bad_sha "$script" ghcr.io/owner/app sha-1 >/dev/null 2>&1; then
+    echo "FAIL accepted invalid sha '$bad_sha'"
+    failures=$((failures + 1))
+  else
+    echo "ok   rejects invalid sha (${#bad_sha} chars)"
+  fi
+done
 
 if [ "$failures" -gt 0 ]; then
   echo "$failures failed"
