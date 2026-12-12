@@ -12,7 +12,7 @@ inputs:
     description: golangci-lint version, e.g. v2.15.0
     required: false
     # renovate: datasource=github-releases depName=golangci/golangci-lint
-    default: v2.15.0
+    default: v2.16.0
   only-new-issues:
     description: '"true" to report only issues in the lines a pull request or push changes'
     required: false
