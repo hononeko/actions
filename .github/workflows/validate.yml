@@ -362,12 +362,12 @@ jobs:
           persist-credentials: false
 
       - name: Pull a test image
-        run: docker pull nginx:1.31-alpine@sha256:15306c4d74667b1bc983f3683fd35331b2eceb1325c860df6905b568b3a0ebbb
+        run: docker pull nginx:1.31-alpine@sha256:25a0ee122bb000ec1286aa01f6dd34c8e01fb1a2c730e723398c513093cdc2c8
 
       - name: Smoke test an answering image
         uses: ./smoke-test
         with:
-          image: nginx:1.31-alpine@sha256:15306c4d74667b1bc983f3683fd35331b2eceb1325c860df6905b568b3a0ebbb
+          image: nginx:1.31-alpine@sha256:25a0ee122bb000ec1286aa01f6dd34c8e01fb1a2c730e723398c513093cdc2c8
           port: "80"
           status: "200"
           env: |
@@ -378,7 +378,7 @@ jobs:
         continue-on-error: true
         uses: ./smoke-test
         with:
-          image: nginx:1.31-alpine@sha256:15306c4d74667b1bc983f3683fd35331b2eceb1325c860df6905b568b3a0ebbb
+          image: nginx:1.31-alpine@sha256:25a0ee122bb000ec1286aa01f6dd34c8e01fb1a2c730e723398c513093cdc2c8
           port: "80"
           path: /missing
           status: "200"
